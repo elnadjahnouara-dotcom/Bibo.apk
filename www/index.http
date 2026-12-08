@@ -1,0 +1,94 @@
+<style>
+  :root {
+    --primary: #0f4c81;
+    --primary-light: #1e6bb8;
+    --accent: #0d9488;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --success: #16a34a;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 200;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .modal.open { display: block; }
+</style>
+
+<script>
+  // 1. القوائم المنسدلة وحفظ البيانات
+  const LISTS = {
+    gender: ['ذكر', 'أنثى'],
+    status: ['في حالة نشاط', 'مرسم', 'متربص', 'في عطلة', 'في انتداب', 'في استيداع', 'متعاقد', 'موقوف', 'متقاعد'],
+    relation: ['دائم', 'محدد المدة', 'أخرى'],
+    dept: ['التقنية', 'الإدارة', 'الموارد البشرية', 'المالية', 'الحفظ العقاري', 'مسح الأراضي', 'الوسائل العامة'],
+    leaveType: ['سنوية', 'مرضية', 'استثنائية', 'أمومة/أبوة', 'بدون أجر', 'أخرى'],
+    absenceType: ['غياب مرخص', 'غياب غير مبرر', 'تأخر', 'مرض', 'أخرى'],
+    careerType: ['ترقية في الدرجة', 'ترقية في الرتبة', 'ترقية على أساس الشهادة', 'ترسيم', 'توظيف', 'تحويل', 'انتداب'],
+    assignmentType: ['تكليف بمهام ومسؤوليات', 'تكليف بمنصب أو وظيفة', 'تكليف مؤقت بمصلحة أخرى', 'تكليف بالإمضاء أو التسيير'],
+    trainingType: ['تحسين المستوى', 'رسكلة', 'تكوين متخصص', 'تكوين حضوري', 'تكوين عن بعد', 'ملتقى'],
+    sanctionType: ['تنبيه', 'إنذار كتابي', 'توبيخ', 'عقوبة من الدرجة الثالثة', 'عقوبة من الدرجة الرابعة']
+  };
+
+  function saveDB() {
+    localStorage.setItem('djelfa_hr_db_v3', JSON.stringify(db));
+  }
+
+  // 2. حساب السنوات والأيام
+  function calcYears(dateStr) {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    if (isNaN(d)) return '-';
+    const diff = Date.now() - d.getTime();
+    const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+    return years >= 0 ? years : 0;
+  }
+
+  function calcDays(start, end) {
+    if (!start || !end) return 0;
+    const s = new Date(start), e = new Date(end);
+    if (isNaN(s) || isNaN(e) || e < s) return 0;
+    return Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+  }
+
+  // 3. تصدير CSV والنسخ الاحتياطي JSON
+  function exportCSV() {
+    const headers = ['الرقم المهني','اللقب','الاسم','رقم بطاقة التعريف الوطنية','تاريخ صدور البطاقة','الجنس','تاريخ الميلاد','مكان الميلاد','تاريخ التوظيف','الرتبة','الصنف','الدرجة','المصلحة','الوضعية','الهاتف','العنوان'];
+    const rows = db.employees.map(e => [
+      e.id, e.lastName, e.firstName, e.nin || '', e.ninIssueDate || '', e.gender, e.birthDate, e.birthPlace, e.hireDate, e.rank, e.category, e.grade, e.dept, e.status, e.phone, e.address
+    ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'قاعدة_الموظفين_مديرية_الجلفة.csv';
+    a.click();
+  }
+
+  function backupJSON() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'نسخة_احتياطية_الموارد_البشرية.json';
+    a.click();
+  }
+</script>
+
